@@ -2,12 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowDown,
   ArrowUp,
   Briefcase,
+  Eye,
+  FileDown,
   FolderKanban,
+  Globe2,
   GripVertical,
   Mail,
+  Save,
   Sparkles,
   UserRound,
   Wrench
@@ -1280,35 +1285,57 @@ img { max-width:100% !important; height:auto; }
           flex-wrap: wrap;
           align-items: center;
           justify-content: space-between;
-          gap: 14px;
-          padding: 14px 22px;
+          gap: 12px 20px;
+          padding: 10px 20px;
           border-bottom: 1px solid #e5e7ef;
           background: #fff;
         }
 
-        .editor-brand {
-          font-size: 22px;
-          font-weight: 850;
-          letter-spacing: -1px;
+        .editor-header-left {
+          display: flex;
+          min-width: 0;
+          flex: 1 1 220px;
+          align-items: center;
+          gap: 11px;
         }
 
-        .editor-brand span { color: #6554d9; }
+        .editor-back-button {
+          display: grid;
+          width: 38px;
+          height: 38px;
+          flex: 0 0 38px;
+          place-items: center;
+          border: 1px solid #e0e4ed;
+          border-radius: 10px;
+          background: #fff;
+          color: #485166;
+          cursor: pointer;
+          transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+        }
+
+        .editor-back-button:hover {
+          border-color: #c8c0ff;
+          background: #f7f6ff;
+          color: #5146e8;
+        }
+
+        .editor-back-button:focus-visible,
+        .editor-actions button:focus-visible {
+          outline: 3px solid rgba(99, 91, 255, .25);
+          outline-offset: 2px;
+        }
 
         .editor-title {
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
-
-        .editor-title span {
-          color: #7b8496;
-          font-size: 11px;
+          min-width: 0;
         }
 
         .editor-title strong {
-          max-width: 250px;
+          display: block;
+          max-width: min(42vw, 520px);
           overflow: hidden;
-          font-size: 13px;
+          color: #22283a;
+          font-size: 15px;
+          font-weight: 750;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
@@ -1316,10 +1343,61 @@ img { max-width:100% !important; height:auto; }
         .editor-actions {
           display: flex;
           flex-wrap: wrap;
+          flex: 0 0 auto;
+          align-items: center;
+          justify-content: flex-end;
           gap: 8px;
         }
 
-        .editor-actions button,
+        .editor-actions button {
+          display: inline-flex;
+          min-height: 40px;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 9px 13px;
+          border: 1px solid #e0e4ed;
+          border-radius: 10px;
+          background: #fff;
+          color: #343c4d;
+          font-size: 12px;
+          font-weight: 700;
+          white-space: nowrap;
+          cursor: pointer;
+          transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+        }
+
+        .editor-actions button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          border-color: #c9c2ff;
+          box-shadow: 0 4px 11px rgba(34, 30, 82, .08);
+        }
+
+        .editor-actions .publish-button {
+          border-color: #dedaff;
+          background: #f5f3ff;
+          color: #5146c8;
+        }
+
+        .editor-actions .save-button {
+          border-color: #5146e8;
+          background: #5146e8;
+          color: #fff;
+          box-shadow: 0 4px 12px rgba(81, 70, 232, .18);
+        }
+
+        .editor-actions .save-button:hover:not(:disabled) {
+          border-color: #4034ca;
+          background: #4034ca;
+        }
+
+        .editor-actions button:disabled {
+          cursor: wait;
+          opacity: .65;
+          transform: none;
+          box-shadow: none;
+        }
+
         .editor-loading button {
           padding: 10px 13px;
           border: 1px solid #e0e4ed;
@@ -1329,18 +1407,6 @@ img { max-width:100% !important; height:auto; }
           font-size: 12px;
           font-weight: 700;
           cursor: pointer;
-        }
-
-        .editor-actions .save-button,
-        .editor-actions .publish-button {
-          border-color: #6554d9;
-          background: #6554d9;
-          color: #fff;
-        }
-
-        .editor-actions button:disabled {
-          cursor: wait;
-          opacity: .65;
         }
 
         .editor-workspace {
@@ -1944,12 +2010,31 @@ img { max-width:100% !important; height:auto; }
         @media (max-width: 700px) {
           .editor-navbar {
             position: static;
-            padding: 13px;
+            align-items: center;
+            padding: 12px;
           }
 
-          .editor-title {
-            order: 3;
+          .editor-header-left {
+            flex: 1 1 100%;
+          }
+
+          .editor-title strong {
+            max-width: calc(100vw - 90px);
+          }
+
+          .editor-actions {
+            display: grid;
             width: 100%;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px;
+          }
+
+          .editor-actions button {
+            min-width: 0;
+            min-height: 38px;
+            gap: 5px;
+            padding: 8px 6px;
+            font-size: 11px;
           }
 
           .editor-workspace {
@@ -1991,6 +2076,12 @@ img { max-width:100% !important; height:auto; }
           }
 
           .theme-options {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 420px) {
+          .editor-actions {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
@@ -2225,29 +2316,34 @@ img { max-width:100% !important; height:auto; }
       ) : (
         <>
       <header className="editor-navbar no-print">
-        <div className="editor-brand">
-          Page<span>Craft</span>
-        </div>
-
-        <div className="editor-title">
-          <span>Editing portfolio</span>
+        <div className="editor-header-left">
+          <button
+            type="button"
+            className="editor-back-button"
+            onClick={() => navigate("/dashboard")}
+            aria-label="Back to Dashboard"
+            title="Back to Dashboard"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <div className="editor-title">
           <strong>{portfolio.title || "My Portfolio"}</strong>
+          </div>
         </div>
 
         <div className="editor-actions">
-          <button type="button" onClick={() => navigate("/dashboard")}>
-            ← Dashboard
-          </button>
-
           <button
             type="button"
             onClick={() => setPreviewMode((value) => !value)}
+            aria-label="Preview portfolio"
           >
-            {previewMode ? "Exit Preview" : "Preview"}
+            <Eye size={16} aria-hidden="true" />
+            <span>Preview</span>
           </button>
 
-          <button type="button" onClick={exportPdf}>
-            Export PDF
+          <button type="button" onClick={exportPdf} aria-label="Export PDF">
+            <FileDown size={16} aria-hidden="true" />
+            <span>Export PDF</span>
           </button>
 
           <button
@@ -2256,7 +2352,8 @@ img { max-width:100% !important; height:auto; }
             onClick={publishPortfolio}
             disabled={publishing || saving}
           >
-            {publishing ? "Publishing..." : "Publish"}
+            <Globe2 size={16} aria-hidden="true" />
+            <span>{publishing ? "Publishing..." : "Publish"}</span>
           </button>
 
           <button
@@ -2265,7 +2362,8 @@ img { max-width:100% !important; height:auto; }
             onClick={savePortfolio}
             disabled={saving || publishing}
           >
-            {saving ? "Saving..." : "Save"}
+            <Save size={16} aria-hidden="true" />
+            <span>{saving ? "Saving..." : "Save"}</span>
           </button>
         </div>
       </header>
