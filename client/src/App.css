@@ -633,7 +633,7 @@
   color: #a0a0a0;
 }
 
-.login-btn {
+.login-page .login-btn {
   width: 100%;
   margin-top: 8px;
   padding: 14px;
@@ -648,9 +648,51 @@
   transition: 0.2s ease;
 }
 
-.login-btn:hover {
+.login-page .login-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.login-page .login-btn:focus-visible,
+.login-switch button:focus-visible {
+  outline: 3px solid rgba(99, 91, 255, 0.35);
+  outline-offset: 3px;
+}
+
+.login-page .login-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.login-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.login-switch button {
+  padding: 8px 12px;
+  border: 1px solid #dedaff;
+  border-radius: 8px;
+  background: #f4f2ff;
+  color: #5146e8;
+  font: inherit;
+  font-weight: 700;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.login-switch button:hover {
+  transform: translateY(-1px);
+  border-color: #bcb7ff;
+  background: #eeedff;
 }
 
 .login-footer {

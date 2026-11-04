@@ -42,11 +42,22 @@ a { text-decoration: none; color: inherit; }
 .nav-links a { color: #62646b; transition: color .2s ease, background .2s ease, transform .2s ease; }
 .nav-links a:hover { color: #635bff; }
 .login-btn, .signup-btn { border: none; background: transparent; font-weight: 650; }
+.nav-links .login-btn, .nav-links .signup-btn {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #dedee8;
+  border-radius: 9px;
+  font-weight: 700;
+}
+.nav-links .login-btn { background: #fff; color: #35343f; }
+.nav-links .login-btn:hover { border-color: #bcb7ff; background: #fdfcff; }
 .signup-btn {
   background: linear-gradient(135deg, #635bff, #5146e8);
   color: white !important;
-  padding: 12px 19px;
-  border-radius: 11px;
+  border-color: transparent !important;
   box-shadow: 0 8px 18px rgba(99, 91, 255, .22);
 }
 .signup-btn:hover, .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(99, 91, 255, .28); }
@@ -100,11 +111,19 @@ a { text-decoration: none; color: inherit; }
   -webkit-text-fill-color: transparent;
 }
 .hero-content > p:not(.hero-note) { max-width: 560px; color: #686a73; font-size: 17px; line-height: 1.8; }
-.hero-buttons { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+.hero-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  max-width: 500px;
+  gap: 14px;
+  margin-top: 32px;
+}
 .primary-btn, .secondary-btn {
   display: inline-flex;
   justify-content: center;
   align-items: center;
+  min-height: 50px;
   gap: 8px;
   border-radius: 11px;
   padding: 15px 21px;
@@ -177,7 +196,7 @@ footer p { color: #b5b5c2; font-size: 13px; }
 @media (max-width: 760px) {
   .navbar { min-height: 70px; }
   .nav-links { gap: 14px; }
-  .nav-links a[href="#features"], .nav-links a[href="#how-it-works"] { display: none; }
+  .nav-links a[href="#features"] { display: none; }
   .hero { grid-template-columns: 1fr; padding: 70px 6% 76px; gap: 42px; }
   .hero h1 { font-size: clamp(43px, 10vw, 60px); letter-spacing: -2.6px; }
   .hero-content > p:not(.hero-note) { font-size: 16px; }
@@ -189,11 +208,11 @@ footer p { color: #b5b5c2; font-size: 13px; }
 @media (max-width: 480px) {
   .navbar { padding: 0 5%; gap: 12px; }
   .logo { font-size: 22px; }
-  .nav-links { gap: 12px; font-size: 13px; }
-  .signup-btn { padding: 10px 12px; border-radius: 9px; }
+  .nav-links { gap: 8px; font-size: 13px; }
+  .nav-links .login-btn, .nav-links .signup-btn { padding: 9px 11px; }
   .hero { padding-top: 55px; }
   .hero h1 { letter-spacing: -2px; }
-  .hero-buttons { flex-direction: column; align-items: stretch; }
+  .hero-buttons { grid-template-columns: 1fr; max-width: none; }
   .primary-btn, .secondary-btn { width: 100%; }
   .preview-body { grid-template-columns: 88px minmax(0, 1fr); min-height: 310px; }
   .preview-sidebar { padding: 14px 7px; }

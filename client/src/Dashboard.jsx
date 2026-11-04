@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Hand, Sparkles } from "lucide-react";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -190,7 +191,7 @@ function Dashboard() {
         <section className="dashboard-header">
           <div>
             <p className="dashboard-label">DASHBOARD</p>
-            <h1>Welcome to PageCraft 👋</h1>
+            <h1>Welcome to PageCraft <Hand size={20} aria-hidden="true" /></h1>
             <p>
               Create, manage and customize your professional portfolios.
             </p>
@@ -278,7 +279,7 @@ function Dashboard() {
               ×
             </button>
 
-            <div className="modal-icon">✦</div>
+            <div className="modal-icon"><Sparkles size={23} aria-hidden="true" /></div>
 
             <h2>Create your portfolio</h2>
 

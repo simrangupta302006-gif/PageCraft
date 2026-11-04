@@ -1,7 +1,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowDown,
+  ArrowUp,
+  Briefcase,
+  FolderKanban,
+  GripVertical,
+  Mail,
+  Sparkles,
+  UserRound,
+  Wrench
+} from "lucide-react";
 import { getTemplate } from "./templateData";
+import { PortfolioView } from "./PublicPortfolio";
 import "./pagecraftThemes.css";
 import "./Editor.css";
 
@@ -16,6 +28,12 @@ const themeOptions = [
   { id: "professional", name: "Professional", color: "#246b75" },
   { id: "minimal", name: "Minimal", color: "#4c4943" },
   { id: "startup", name: "Startup", color: "#168778" }
+];
+
+const SETTINGS_TABS = [
+  { id: "details", label: "Portfolio Details" },
+  { id: "profile", label: "Profile Information" },
+  { id: "actions", label: "Quick Actions" }
 ];
 
 const createId = () =>
@@ -179,6 +197,7 @@ export default function Editor() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const [activeSettingsTab, setActiveSettingsTab] = useState("details");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [photoTarget, setPhotoTarget] = useState(null);
@@ -202,6 +221,24 @@ export default function Editor() {
     Authorization: `Bearer ${token()}`,
     ...(json ? { "Content-Type": "application/json" } : {})
   });
+
+  const handleSettingsTabKeyDown = (event) => {
+    const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!direction) return;
+
+    event.preventDefault();
+    const currentIndex = SETTINGS_TABS.findIndex(
+      (tab) => tab.id === activeSettingsTab
+    );
+    const nextIndex =
+      (currentIndex + direction + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    const nextTab = SETTINGS_TABS[nextIndex];
+
+    setActiveSettingsTab(nextTab.id);
+    event.currentTarget.parentElement
+      ?.querySelector(`[data-settings-tab="${nextTab.id}"]`)
+      ?.focus();
+  };
 
   const loadPortfolio = useCallback(async () => {
     setLoading(true);
@@ -738,6 +775,20 @@ img { max-width:100% !important; height:auto; }
 
 
   const design = getTemplate(themeId) || getTemplate("minimal");
+  const previewHero = blocks.find((block) => block.type === "hero");
+  const livePreviewPortfolio = {
+    ...portfolio,
+    theme: themeId,
+    content: {
+      ...(portfolio?.content || {}),
+      blocks,
+      profile: {
+        ...profile,
+        displayName: previewHero?.data?.name || profile.displayName,
+        profileImage: previewHero?.data?.profileImage || profile.profileImage
+      }
+    }
+  };
 
   const renderField = (label, value, onChange, options = {}) => {
     // The section update callback expects (fieldName, value), while custom
@@ -810,15 +861,15 @@ img { max-width:100% !important; height:auto; }
       >
         <div className="block-toolbar no-print">
           <strong title="Drag this section by its toolbar to reorder it">
-            ⠿ {block.type.charAt(0).toUpperCase() + block.type.slice(1)} · Drag to move
+            <GripVertical size={14} aria-hidden="true" /> {block.type.charAt(0).toUpperCase() + block.type.slice(1)} · Drag to move
           </strong>
 
           <div>
             <button type="button" onClick={() => moveBlock(block.id, -1)}>
-              ↑
+              <ArrowUp size={14} aria-hidden="true" />
             </button>
             <button type="button" onClick={() => moveBlock(block.id, 1)}>
-              ↓
+              <ArrowDown size={14} aria-hidden="true" />
             </button>
             <button type="button" onClick={() => duplicateBlock(block)}>
               Duplicate
@@ -1184,13 +1235,41 @@ img { max-width:100% !important; height:auto; }
   const templateTheme = design?.theme || {};
 
   return (
-    <div className={`pagecraft-editor ${previewMode ? "preview-mode" : ""}`}>
+    <div className={previewMode ? "editor-fullscreen-preview" : "pagecraft-editor"}>
       <style>{`
         .pagecraft-editor {
           min-height: 100vh;
           color: #20283a;
           background: #f5f6fa;
           font-family: Inter, "Segoe UI", sans-serif;
+        }
+
+        .preview-exit-bar {
+          position: sticky;
+          top: 0;
+          z-index: 30;
+          display: flex;
+          justify-content: flex-end;
+          padding: 8px 5%;
+          border-bottom: 1px solid #e5e7ef;
+          background: rgba(255, 255, 255, .94);
+          backdrop-filter: blur(12px);
+        }
+
+        .preview-exit-bar button {
+          padding: 8px 12px;
+          border: 1px solid #e0e4ed;
+          border-radius: 8px;
+          background: #fff;
+          color: #343c4d;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .preview-exit-bar button:hover {
+          border-color: #bcb7ff;
+          color: #5146e8;
         }
 
         .editor-navbar {
@@ -1287,12 +1366,36 @@ img { max-width:100% !important; height:auto; }
           top: 91px;
           max-height: calc(100vh - 110px);
           overflow-y: auto;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+
+        .editor-sidebar::-webkit-scrollbar,
+        .editor-settings::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
         }
 
         .sidebar-heading,
         .settings-heading {
           padding: 18px;
           border-bottom: 1px solid #edf0f5;
+        }
+
+        .pagecraft-editor .sidebar-heading {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+          padding: 18px 16px 14px;
+          text-align: left;
+        }
+
+        .pagecraft-editor .sidebar-heading p {
+          margin: 0;
+          color: #485166;
+          line-height: 1.4;
         }
 
         .sidebar-heading p,
@@ -1316,10 +1419,73 @@ img { max-width:100% !important; height:auto; }
           display: grid;
           gap: 7px;
           padding: 12px;
+          margin: 0;
+        }
+
+        .settings-tabs {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 5px;
+          padding: 10px;
+          border-bottom: 1px solid #edf0f5;
+          background: #fbfbfe;
+        }
+
+        .settings-tab {
+          display: flex;
+          min-width: 0;
+          min-height: 56px;
+          align-items: center;
+          justify-content: center;
+          padding: 8px 5px;
+          border: 1px solid transparent;
+          border-radius: 9px;
+          background: transparent;
+          color: #70798b;
+          font-size: 10px;
+          font-weight: 750;
+          line-height: 1.35;
+          text-align: center;
+          cursor: pointer;
+          transition: color 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        .settings-tab:hover {
+          color: #5146e8;
+          background: #f4f2ff;
+        }
+
+        .settings-tab.active {
+          border-color: #dedaff;
+          background: #fff;
+          color: #5146e8;
+          box-shadow: 0 2px 7px rgba(48, 39, 120, .08);
+        }
+
+        .settings-tab:focus-visible {
+          outline: 2px solid #8b7de8;
+          outline-offset: 2px;
+        }
+
+        .settings-tab-panel {
+          padding: 4px 0 12px;
+          animation: settings-panel-enter 180ms ease both;
+        }
+
+        .settings-tab-panel[hidden] {
+          display: none;
+        }
+
+        @keyframes settings-panel-enter {
+          from { opacity: 0; transform: translateY(4px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
         .library-block {
           display: flex;
+          width: 100%;
+          min-width: 0;
+          min-height: 52px;
           align-items: center;
           gap: 10px;
           padding: 12px;
@@ -1328,6 +1494,10 @@ img { max-width:100% !important; height:auto; }
           background: #fff;
           text-align: left;
           cursor: grab;
+        }
+
+        .library-block > span:last-child {
+          min-width: 0;
         }
 
         .library-block:hover {
@@ -1765,6 +1935,12 @@ img { max-width:100% !important; height:auto; }
           }
         }
 
+        @media (max-width: 1050px) {
+          .pagecraft-editor .editor-settings {
+            display: block;
+          }
+        }
+
         @media (max-width: 700px) {
           .editor-navbar {
             position: static;
@@ -1892,6 +2068,10 @@ img { max-width:100% !important; height:auto; }
           .pagecraft-editor .editor-workspace {
             display: flex;
             flex-direction: column;
+          }
+
+          .pagecraft-editor .settings-tab {
+            font-size: 11px;
           }
 
           .pagecraft-editor .editor-sidebar,
@@ -2033,6 +2213,17 @@ img { max-width:100% !important; height:auto; }
 }
       `}</style>
 
+      {previewMode ? (
+        <>
+          <div className="preview-exit-bar no-print">
+            <button type="button" onClick={() => setPreviewMode(false)}>
+              Exit Preview
+            </button>
+          </div>
+          <PortfolioView portfolio={livePreviewPortfolio} />
+        </>
+      ) : (
+        <>
       <header className="editor-navbar no-print">
         <div className="editor-brand">
           Page<span>Craft</span>
@@ -2116,13 +2307,13 @@ img { max-width:100% !important; height:auto; }
 
           <div className="block-library">
             {[
-              ["hero", "✦", "Hero"],
-              ["about", "A", "About Me"],
-              ["skills", "◆", "Skills"],
-              ["projects", "▣", "Projects"],
-              ["experience", "◈", "Experience"],
-              ["contact", "✉", "Contact"]
-            ].map(([type, icon, title]) => (
+              ["hero", Sparkles, "Hero"],
+              ["about", UserRound, "About Me"],
+              ["skills", Wrench, "Skills"],
+              ["projects", FolderKanban, "Projects"],
+              ["experience", Briefcase, "Experience"],
+              ["contact", Mail, "Contact"]
+            ].map(([type, Icon, title]) => (
               <button
                 type="button"
                 className="library-block"
@@ -2134,7 +2325,7 @@ img { max-width:100% !important; height:auto; }
                   event.dataTransfer.effectAllowed = "copy";
                 }}
               >
-                <span className="library-icon">{icon}</span>
+                <span className="library-icon"><Icon size={17} aria-hidden="true" /></span>
                 <span>
                   <strong>{title}</strong>
                   <small>Click to add section</small>
@@ -2249,104 +2440,145 @@ onDrop={(event) => onBlockDrop(event, block.id)}
         </main>
 
         <aside className="editor-settings no-print">
-          <div className="settings-heading">
-            <p>PORTFOLIO SETTINGS</p>
-            <span>Customize your portfolio</span>
+          <div className="settings-tabs" role="tablist" aria-label="Portfolio settings">
+            {SETTINGS_TABS.map((tab) => (
+              <button
+                type="button"
+                key={tab.id}
+                id={`settings-tab-${tab.id}`}
+                data-settings-tab={tab.id}
+                role="tab"
+                aria-controls={`settings-panel-${tab.id}`}
+                aria-selected={activeSettingsTab === tab.id}
+                tabIndex={activeSettingsTab === tab.id ? 0 : -1}
+                className={activeSettingsTab === tab.id ? "settings-tab active" : "settings-tab"}
+                onClick={() => setActiveSettingsTab(tab.id)}
+                onKeyDown={handleSettingsTabKeyDown}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="settings-section">
-            <h3>Portfolio details</h3>
+          <div
+            id="settings-panel-details"
+            role="tabpanel"
+            aria-labelledby="settings-tab-details"
+            className="settings-tab-panel"
+            hidden={activeSettingsTab !== "details"}
+          >
+            <div className="settings-section">
+              <h3>Portfolio details</h3>
 
-            <div className="setting-row">
-              <span>Name</span>
-              <strong>{portfolio.title || "My Portfolio"}</strong>
-            </div>
-
-            <div className="setting-row">
-              <span>Status</span>
-              <strong>{portfolio.published ? "Published" : "Draft"}</strong>
-            </div>
-
-            {portfolio.slug && (
               <div className="setting-row">
-                <span>Public slug</span>
-                <strong>{portfolio.slug}</strong>
+                <span>Name</span>
+                <strong>{portfolio.title || "My Portfolio"}</strong>
               </div>
-            )}
-          </div>
 
-          <div className="settings-section">
-            <h3>Choose a theme</h3>
+              <div className="setting-row">
+                <span>Status</span>
+                <strong>{portfolio.published ? "Published" : "Draft"}</strong>
+              </div>
 
-            <div className="theme-options">
-              {themeOptions.map((theme) => (
-                <button
-                  type="button"
-                  key={theme.id}
-                  className={
-                    themeId === theme.id
-                      ? "theme-option active"
-                      : "theme-option"
-                  }
-                  onClick={() => setThemeId(theme.id)}
-                >
-                  <span
-                    className="theme-swatch"
-                    style={{ background: theme.color }}
-                  />
-                  <strong>{theme.name}</strong>
-                </button>
-              ))}
+              {portfolio.slug && (
+                <div className="setting-row">
+                  <span>Public slug</span>
+                  <strong>{portfolio.slug}</strong>
+                </div>
+              )}
+            </div>
+
+            <div className="settings-section">
+              <h3>Choose a theme</h3>
+
+              <div className="theme-options">
+                {themeOptions.map((theme) => (
+                  <button
+                    type="button"
+                    key={theme.id}
+                    className={
+                      themeId === theme.id
+                        ? "theme-option active"
+                        : "theme-option"
+                    }
+                    onClick={() => setThemeId(theme.id)}
+                  >
+                    <span
+                      className="theme-swatch"
+                      style={{ background: theme.color }}
+                    />
+                    <strong>{theme.name}</strong>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="settings-section">
-            <h3>Profile information</h3>
+          <div
+            id="settings-panel-profile"
+            role="tabpanel"
+            aria-labelledby="settings-tab-profile"
+            className="settings-tab-panel"
+            hidden={activeSettingsTab !== "profile"}
+          >
+            <div className="settings-section">
+              <h3>Profile information</h3>
 
-            {renderField("Profession", profile.profession, (value) =>
-              setProfile((current) => ({
-                ...current,
-                profession: value
-              }))
-            )}
+              {renderField("Profession", profile.profession, (value) =>
+                setProfile((current) => ({
+                  ...current,
+                  profession: value
+                }))
+              )}
 
-            {renderField("Footer text", profile.footer, (value) =>
-              setProfile((current) => ({
-                ...current,
-                footer: value
-              }))
-            )}
+              {renderField("Footer text", profile.footer, (value) =>
+                setProfile((current) => ({
+                  ...current,
+                  footer: value
+                }))
+              )}
+            </div>
           </div>
 
-          <div className="settings-section">
-            <h3>Quick actions</h3>
+          <div
+            id="settings-panel-actions"
+            role="tabpanel"
+            aria-labelledby="settings-tab-actions"
+            className="settings-tab-panel settings-actions-panel"
+            hidden={activeSettingsTab !== "actions"}
+          >
+            <div className="settings-section">
+              <h3>Quick actions</h3>
 
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() => addBlock("projects")}
-            >
-              + Add a project
-            </button>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => addBlock("projects")}
+              >
+                + Add a project
+              </button>
 
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() => addBlock("experience")}
-            >
-              + Add experience
-            </button>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => addBlock("experience")}
+              >
+                + Add experience
+              </button>
 
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={() => addBlock("contact")}
-            >
-              + Add contact section
-            </button>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => addBlock("contact")}
+              >
+                + Add contact section
+              </button>
+            </div>
           </div>
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 }

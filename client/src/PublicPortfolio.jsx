@@ -38,36 +38,7 @@ function ExternalLink({ href, children }) {
   return url ? <a href={url} target="_blank" rel="noreferrer">{children}</a> : null;
 }
 
-export default function PublicPortfolio() {
-  const { slug } = useParams();
-  const [portfolio, setPortfolio] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const loadPortfolio = useCallback(async () => {
-    if (!slug) { setError("Portfolio slug is missing."); setLoading(false); return; }
-    setLoading(true); setError("");
-    try {
-      const response = await fetch(`${API}/public/${encodeURIComponent(slug)}`);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Portfolio not found.");
-      const item = result?.portfolio ?? result?.data?.portfolio ?? result?.data ?? result;
-      if (!item || typeof item !== "object" || !item.title) {
-        console.error("Unexpected public portfolio response:", result);
-        throw new Error("The server returned incomplete portfolio data.");
-      }
-      setPortfolio(item);
-    } catch (err) {
-      console.error("Public portfolio error:", err);
-      setError(err.message || "Unable to load portfolio. Please try again.");
-    } finally { setLoading(false); }
-  }, [slug]);
-
-  useEffect(() => { loadPortfolio(); }, [loadPortfolio]);
-
-  if (loading) return <div className="public-page-message"><h2>Loading portfolio...</h2><p>Please wait.</p></div>;
-  if (error || !portfolio) return <div className="public-page-message"><h1>Portfolio not found</h1><p>{error || "This portfolio is unavailable."}</p></div>;
-
+export function PortfolioView({ portfolio }) {
   const content = portfolio.content || {};
   const blocks = Array.isArray(content.blocks) ? content.blocks : [];
   const profile = content.profile || {};
@@ -135,4 +106,37 @@ export default function PublicPortfolio() {
       {blocks.map(renderBlock)}
       <footer className="portfolio-footer">{profile.footer || blocks.find((b) => b?.type === "contact")?.data?.footerText || "Thank you for visiting my portfolio."}<span> · Built with PageCraft</span></footer>
     </main></div>;
+}
+
+export default function PublicPortfolio() {
+  const { slug } = useParams();
+  const [portfolio, setPortfolio] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadPortfolio = useCallback(async () => {
+    if (!slug) { setError("Portfolio slug is missing."); setLoading(false); return; }
+    setLoading(true); setError("");
+    try {
+      const response = await fetch(`${API}/public/${encodeURIComponent(slug)}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Portfolio not found.");
+      const item = result?.portfolio ?? result?.data?.portfolio ?? result?.data ?? result;
+      if (!item || typeof item !== "object" || !item.title) {
+        console.error("Unexpected public portfolio response:", result);
+        throw new Error("The server returned incomplete portfolio data.");
+      }
+      setPortfolio(item);
+    } catch (err) {
+      console.error("Public portfolio error:", err);
+      setError(err.message || "Unable to load portfolio. Please try again.");
+    } finally { setLoading(false); }
+  }, [slug]);
+
+  useEffect(() => { loadPortfolio(); }, [loadPortfolio]);
+
+  if (loading) return <div className="public-page-message"><h2>Loading portfolio...</h2><p>Please wait.</p></div>;
+  if (error || !portfolio) return <div className="public-page-message"><h1>Portfolio not found</h1><p>{error || "This portfolio is unavailable."}</p></div>;
+
+  return <PortfolioView portfolio={portfolio} />;
 }

@@ -1,6 +1,22 @@
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  BookOpen,
+  Briefcase,
+  Camera,
+  Clapperboard,
+  Code2,
+  GraduationCap,
+  Landmark,
+  Lightbulb,
+  Menu,
+  Palette,
+  PenLine,
+  PenTool,
+  Rocket,
+  TrendingUp
+} from "lucide-react";
 import "./Templates.css";
 
 const templates = [
@@ -9,7 +25,7 @@ const templates = [
     name: "Teacher & Educator",
     category: "Education",
     theme: "professional",
-    icon: "🎓",
+    icon: GraduationCap,
     description: "Showcase teaching experience, qualifications, subjects and educational achievements.",
     role: "Teacher & Educator",
     intro: "Making learning meaningful, engaging and accessible for every student.",
@@ -25,7 +41,7 @@ const templates = [
     name: "Student Portfolio",
     category: "Education",
     theme: "student",
-    icon: "📚",
+    icon: BookOpen,
     description: "A polished portfolio for academic work, internships, achievements and extracurricular activities.",
     role: "Student",
     intro: "Curious learner building skills through projects, collaboration and practical experience.",
@@ -41,7 +57,7 @@ const templates = [
     name: "Fresher & Graduate",
     category: "Career",
     theme: "minimal",
-    icon: "🚀",
+    icon: Rocket,
     description: "A recruiter-friendly portfolio focused on skills, projects, education and career potential.",
     role: "Aspiring Professional",
     intro: "An enthusiastic graduate ready to learn, contribute and solve meaningful problems.",
@@ -57,7 +73,7 @@ const templates = [
     name: "Working Professional",
     category: "Career",
     theme: "professional",
-    icon: "💼",
+    icon: Briefcase,
     description: "Present career progression, expertise, measurable impact and professional achievements.",
     role: "Working Professional",
     intro: "Delivering thoughtful solutions and measurable results through experience and collaboration.",
@@ -73,7 +89,7 @@ const templates = [
     name: "Entrepreneur & Founder",
     category: "Business",
     theme: "startup",
-    icon: "💡",
+    icon: Lightbulb,
     description: "Present your venture, services, mission, milestones and business collaborations.",
     role: "Entrepreneur & Founder",
     intro: "Turning ideas into useful products, services and sustainable business opportunities.",
@@ -89,7 +105,7 @@ const templates = [
     name: "Content Creator",
     category: "Creative",
     theme: "creative",
-    icon: "🎬",
+    icon: Clapperboard,
     description: "Show your content, audience platforms, collaborations and creative achievements.",
     role: "Content Creator",
     intro: "Creating engaging content that informs, inspires and connects with audiences.",
@@ -105,7 +121,7 @@ const templates = [
     name: "Software Developer",
     category: "Technology",
     theme: "developer",
-    icon: "💻",
+    icon: Code2,
     description: "A technical portfolio for applications, repositories, technology stacks and development experience.",
     role: "Software Developer",
     intro: "Building reliable, user-focused software through clean code and continuous learning.",
@@ -121,7 +137,7 @@ const templates = [
     name: "UI/UX Designer",
     category: "Design",
     theme: "creative",
-    icon: "✏️",
+    icon: PenTool,
     description: "Highlight user research, design thinking, wireframes, prototypes and case studies.",
     role: "UI/UX Designer",
     intro: "Designing intuitive digital experiences grounded in user needs and thoughtful interaction.",
@@ -137,7 +153,7 @@ const templates = [
     name: "Graphic Designer",
     category: "Design",
     theme: "creative",
-    icon: "🎨",
+    icon: Palette,
     description: "A visual-first portfolio for branding, identity, illustration and campaign design.",
     role: "Graphic Designer",
     intro: "Creating memorable visual identities and clear, compelling communication.",
@@ -153,7 +169,7 @@ const templates = [
     name: "Photographer",
     category: "Creative",
     theme: "minimal",
-    icon: "📷",
+    icon: Camera,
     description: "An elegant photography portfolio for galleries, assignments, packages and bookings.",
     role: "Photographer",
     intro: "Capturing people, places and stories through a distinctive visual perspective.",
@@ -169,7 +185,7 @@ const templates = [
     name: "Marketing Professional",
     category: "Business",
     theme: "startup",
-    icon: "📈",
+    icon: TrendingUp,
     description: "Demonstrate campaign strategy, marketing skills, case studies and business results.",
     role: "Marketing Professional",
     intro: "Connecting brands with audiences through insight-driven campaigns and clear messaging.",
@@ -185,7 +201,7 @@ const templates = [
     name: "Architect",
     category: "Design",
     theme: "minimal",
-    icon: "🏛️",
+    icon: Landmark,
     description: "Showcase architectural concepts, plans, renderings, built work and design philosophy.",
     role: "Architectural Designer",
     intro: "Exploring thoughtful spaces through function, material, context and form.",
@@ -201,7 +217,7 @@ const templates = [
     name: "Writer & Author",
     category: "Creative",
     theme: "minimal",
-    icon: "✍️",
+    icon: PenLine,
     description: "An editorial-style portfolio for articles, essays, books, copywriting and published work.",
     role: "Writer & Author",
     intro: "Using words to explain ideas, tell stories and make complex subjects accessible.",
@@ -319,6 +335,8 @@ export default function Templates() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [creatingId, setCreatingId] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [portfolioTitle, setPortfolioTitle] = useState("");
   const [error, setError] = useState("");
 
   const filteredTemplates = useMemo(() => {
@@ -338,7 +356,39 @@ export default function Templates() {
     });
   }, [search, category]);
 
-  const handleUseTemplate = async (template) => {
+  const openTemplateModal = (template) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    setSelectedTemplate(template);
+    setPortfolioTitle("");
+    setError("");
+  };
+
+  const closeTemplateModal = () => {
+    if (creatingId) return;
+    setSelectedTemplate(null);
+    setPortfolioTitle("");
+    setError("");
+  };
+
+  const handleUseTemplate = async (event) => {
+    event.preventDefault();
+
+    const template = selectedTemplate;
+    const title = portfolioTitle.trim();
+
+    if (!template) return;
+
+    if (!title) {
+      setError("Please enter a portfolio name.");
+      return;
+    }
+
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -359,7 +409,7 @@ export default function Templates() {
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
-            title: `${template.name} Portfolio`,
+            title,
             theme: template.theme
           })
         }
@@ -416,9 +466,12 @@ export default function Templates() {
       navigate(`/editor/${portfolio._id}`);
     } catch (err) {
       setError(err.message || "Unable to create the portfolio.");
+    } finally {
       setCreatingId("");
     }
   };
+
+  const SelectedTemplateIcon = selectedTemplate?.icon;
 
   return (
     <main className="templates-page">
@@ -469,7 +522,7 @@ export default function Templates() {
         ))}
       </nav>
 
-      {error && (
+      {error && !selectedTemplate && (
         <div className="templates-error" role="alert">
           {error}
         </div>
@@ -502,7 +555,10 @@ export default function Templates() {
           </div>
         ) : (
           <div className="templates-grid">
-            {filteredTemplates.map((template) => (
+            {filteredTemplates.map((template) => {
+              const TemplateIcon = template.icon;
+
+              return (
               <article
                 className={`template-card template-card-${template.id}`}
                 key={template.id}
@@ -514,12 +570,14 @@ export default function Templates() {
                     <span className="template-preview-brand">
                       {template.name.split(" ")[0]}
                     </span>
-                    <span className="template-preview-menu">☰</span>
+                    <span className="template-preview-menu">
+                      <Menu size={17} strokeWidth={1.8} aria-hidden="true" />
+                    </span>
                   </div>
 
                   <div className="template-preview-content">
                     <span className="template-preview-icon">
-                      {template.icon}
+                      <TemplateIcon size={22} strokeWidth={1.8} aria-hidden="true" />
                     </span>
                     <span className="template-preview-label">
                       PORTFOLIO
@@ -551,7 +609,7 @@ export default function Templates() {
                       </span>
                     </div>
                     <span className="template-card-icon" aria-hidden="true">
-                      {template.icon}
+                      <TemplateIcon size={19} strokeWidth={1.8} />
                     </span>
                   </div>
 
@@ -570,19 +628,102 @@ export default function Templates() {
                     type="button"
                     className="use-template-btn"
                     disabled={Boolean(creatingId)}
-                    onClick={() => handleUseTemplate(template)}
+                    onClick={() => openTemplateModal(template)}
                   >
-                    {creatingId === template.id
-                      ? "Creating portfolio..."
-                      : "Use this template"}
+                    Use this template
                     <span aria-hidden="true">→</span>
                   </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
+
+      {selectedTemplate && (
+        <div
+          className="modal-overlay"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeTemplateModal();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeTemplateModal();
+          }}
+        >
+          <section
+            className="create-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="portfolio-name-heading"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={closeTemplateModal}
+              disabled={Boolean(creatingId)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+
+            <div className="modal-icon" aria-hidden="true">
+              {SelectedTemplateIcon && (
+                <SelectedTemplateIcon size={23} aria-hidden="true" />
+              )}
+            </div>
+
+            <h2 id="portfolio-name-heading">
+              What would you like to name your portfolio?
+            </h2>
+
+            <p className="modal-description">
+              Using the {selectedTemplate.name} template. This name will appear
+              on your dashboard and in the editor.
+            </p>
+
+            <form onSubmit={handleUseTemplate}>
+              <label htmlFor="portfolio-title">Portfolio name</label>
+              <input
+                id="portfolio-title"
+                type="text"
+                value={portfolioTitle}
+                onChange={(event) => setPortfolioTitle(event.target.value)}
+                placeholder="e.g. Alex Morgan Portfolio"
+                autoFocus
+                maxLength={100}
+                required
+                disabled={Boolean(creatingId)}
+              />
+
+              {error && (
+                <div className="templates-error" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={closeTemplateModal}
+                  disabled={Boolean(creatingId)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="modal-create-btn"
+                  disabled={Boolean(creatingId)}
+                >
+                  {creatingId ? "Creating..." : "Create Portfolio →"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
 
       <footer className="templates-footer">
         <p>

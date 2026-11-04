@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Download, Hand, LayoutTemplate, PencilLine, Sparkles } from "lucide-react";
 function Home() {
   
   return (
@@ -12,7 +13,6 @@ function Home() {
 
         <div className="nav-links">
           <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
           <Link to="/login" className="login-btn">
              Log in
           </Link>
@@ -26,7 +26,8 @@ function Home() {
         <section className="hero">
           <div className="hero-content">
             <div className="badge">
-              ✦ Build your portfolio. No code required.
+              <Sparkles size={15} aria-hidden="true" />
+              Build your portfolio. No code required.
             </div>
 
             <h1>
@@ -91,7 +92,7 @@ function Home() {
                     <div className="avatar"></div>
 
                     <h2>
-                      Hi, I'm Alex 👋
+                      Hi, I'm Alex <Hand size={17} aria-hidden="true" />
                     </h2>
 
                     <p>
@@ -134,7 +135,7 @@ function Home() {
           <div className="feature-grid">
 
             <div className="feature-card">
-              <div className="feature-icon">✦</div>
+              <div className="feature-icon"><Hand size={19} aria-hidden="true" /></div>
               <h3>Drag & Drop</h3>
               <p>
                 Build your page by dragging ready-made sections
@@ -143,7 +144,7 @@ function Home() {
             </div>
 
             <div className="feature-card">
-              <div className="feature-icon">✎</div>
+              <div className="feature-icon"><PencilLine size={19} aria-hidden="true" /></div>
               <h3>Live Editing</h3>
               <p>
                 Edit your content directly and instantly see
@@ -152,7 +153,7 @@ function Home() {
             </div>
 
             <div className="feature-card">
-              <div className="feature-icon">◈</div>
+              <div className="feature-icon"><LayoutTemplate size={19} aria-hidden="true" /></div>
               <h3>Beautiful Templates</h3>
               <p>
                 Choose a professional design and customize it
@@ -161,7 +162,7 @@ function Home() {
             </div>
 
             <div className="feature-card">
-              <div className="feature-icon">↓</div>
+              <div className="feature-icon"><Download size={19} aria-hidden="true" /></div>
               <h3>Export & Share</h3>
               <p>
                 Publish your portfolio online or export it as
