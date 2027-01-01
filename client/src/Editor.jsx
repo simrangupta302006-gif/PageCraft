@@ -185,7 +185,103 @@ function ExternalLink({ href, children }) {
     </a>
   );
 }
+// Calculate portfolio completeness based on user-provided content
+function calculatePortfolioCompletion(blocks) {
+  const placeholders = [
+    "your name",
+    "your professional title",
+    "introduce yourself and explain what you do.",
+    "welcome to my portfolio.",
+    "tell visitors about yourself, your background and your goals.",
+    "add your skills, separated by commas.",
+    "project one",
+    "new project",
+    "describe your project."
+  ];
 
+  const isFilled = (value) => {
+    const text = String(value ?? "").trim().toLowerCase();
+    return text.length > 0 && !placeholders.includes(text);
+  };
+
+  const hasBlock = (type, condition) =>
+    blocks.some(
+      (block) =>
+        block.type === type &&
+        !block.data?.hidden &&
+        condition(block.data || {})
+    );
+
+  const sections = [
+    {
+      name: "Personal Information",
+      weight: 20,
+      completed: hasBlock(
+        "hero",
+        (data) => isFilled(data.name) && isFilled(data.role)
+      )
+    },
+    {
+      name: "Introduction",
+      weight: 10,
+      completed: hasBlock(
+        "hero",
+        (data) => isFilled(data.introduction ?? data.description)
+      )
+    },
+    {
+      name: "About Me",
+      weight: 15,
+      completed: hasBlock(
+        "about",
+        (data) => isFilled(data.description)
+      )
+    },
+    {
+      name: "Skills",
+      weight: 15,
+      completed: hasBlock(
+        "skills",
+        (data) =>
+          isFilled(data.skills) &&
+          String(data.skills).split(",").some(isFilled)
+      )
+    },
+    {
+      name: "Projects",
+      weight: 25,
+      completed: hasBlock(
+        "projects",
+        (data) =>
+          Array.isArray(data.projects) &&
+          data.projects.some(
+            (project) =>
+              isFilled(project.title) &&
+              isFilled(project.description)
+          )
+      )
+    },
+    {
+      name: "Contact Information",
+      weight: 15,
+      completed: hasBlock(
+        "contact",
+        (data) =>
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+            String(data.email || "").trim()
+          )
+      )
+    }
+  ];
+
+  const score = sections.reduce(
+    (total, section) =>
+      total + (section.completed ? section.weight : 0),
+    0
+  );
+
+  return { score, sections };
+}
 export default function Editor() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -631,10 +727,59 @@ export default function Editor() {
   }, [blocks, profile, themeId, hydrated, loading, id, portfolio?.title]);
 
   const publishPortfolio = async () => {
-    setPublishing(true);
     setError("");
     setNotice("");
 
+    // Validate portfolio fields before publishing
+    for (const block of blocks) {
+      const data = block.data || {};
+
+      if (data.hidden) continue;
+
+      const fields = [];
+
+      if (block.type === "contact") {
+        fields.push(
+          ["Email", data.email],
+          ["Phone", data.phone],
+          ["Website", data.website]
+        );
+
+        for (const social of [
+          "github",
+          "linkedin",
+          "instagram",
+          "youtube"
+        ]) {
+          fields.push([
+            social,
+            data.socials?.[social]
+          ]);
+        }
+      }
+
+      if (block.type === "projects") {
+        for (const project of data.projects || []) {
+          fields.push(
+            ["Live project URL", project.url],
+            ["Repository URL", project.repository]
+          );
+        }
+      }
+
+      for (const [label, value] of fields) {
+        const validationError = validateField(label, value);
+
+        if (validationError) {
+          setError(
+            `Cannot publish portfolio. ${label}: ${validationError}`
+          );
+          return;
+        }
+      }
+    }
+
+    setPublishing(true);
     try {
       const saved = await savePortfolio();
       if (!saved) return;
@@ -795,6 +940,85 @@ img { max-width:100% !important; height:auto; }
     }
   };
 
+  const validateField = (label, value) => {
+  const text = String(value ?? "").trim();
+  const field = label.toLowerCase();
+
+  // Optional empty fields are allowed
+  if (!text) return "";
+
+  // Email validation
+  // Email validation
+if (field === "email" || field === "email address") {
+  const emailRegex =
+    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+
+  if (!emailRegex.test(text)) {
+    return "Please enter a valid email address.";
+  }
+}
+
+  // Phone validation
+  if (field === "phone") {
+    const digits = text.replace(/\D/g, "");
+
+    if (
+      !/^\+?[\d\s()-]+$/.test(text) ||
+      digits.length < 7 ||
+      digits.length > 15
+    ) {
+      return "Please enter a valid phone number.";
+    }
+  }
+
+  // Website and social media validation
+  const urlFields = [
+    "website",
+    "live project url",
+    "repository url",
+    "github",
+    "linkedin",
+    "instagram",
+    "youtube"
+  ];
+
+  if (urlFields.includes(field)) {
+    try {
+      const url = new URL(text);
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        return "URL must start with http:// or https://.";
+      }
+
+      if (!url.hostname.includes(".")) {
+        return "Please enter a valid website URL.";
+      }
+
+      const socialDomains = {
+        github: "github.com",
+        linkedin: "linkedin.com",
+        instagram: "instagram.com",
+        youtube: "youtube.com"
+      };
+
+      const expectedDomain = socialDomains[field];
+
+      if (
+        expectedDomain &&
+        url.hostname !== expectedDomain &&
+        !url.hostname.endsWith("." + expectedDomain)
+      ) {
+        return `Please enter a valid ${label} URL.`;
+      }
+    } catch {
+      return "Please enter a valid URL.";
+    }
+  }
+
+  return "";
+};
+
+
   const renderField = (label, value, onChange, options = {}) => {
     // The section update callback expects (fieldName, value), while custom
     // callbacks expect only the new value. Route each form field correctly.
@@ -831,28 +1055,47 @@ img { max-width:100% !important; height:auto; }
       }
     };
 
-    return (
-      <label className="editor-field" key={options.key || label}>
-        <span>{label}</span>
+    const validationError = validateField(label, value);
 
-        {options.multiline ? (
-          <textarea
-            value={value ?? ""}
-            rows={options.rows || 4}
-            placeholder={options.placeholder || `Enter ${label.toLowerCase()}`}
-            onChange={(event) => handleChange(event.target.value)}
-          />
-        ) : (
-          <input
-            type={options.type || "text"}
-            value={value ?? ""}
-            placeholder={options.placeholder || `Enter ${label.toLowerCase()}`}
-            onChange={(event) => handleChange(event.target.value)}
-          />
-        )}
-      </label>
-    );
-  };
+return (
+  <label
+    className={`editor-field ${
+      validationError ? "field-invalid" : ""
+    }`}
+    key={options.key || label}
+  >
+    <span>{label}</span>
+
+    {options.multiline ? (
+      <textarea
+        value={value ?? ""}
+        rows={options.rows || 4}
+        placeholder={
+          options.placeholder || `Enter ${label.toLowerCase()}`
+        }
+        onChange={(event) => handleChange(event.target.value)}
+        aria-invalid={Boolean(validationError)}
+      />
+    ) : (
+      <input
+        type={options.type || "text"}
+        value={value ?? ""}
+        placeholder={
+          options.placeholder || `Enter ${label.toLowerCase()}`
+        }
+        onChange={(event) => handleChange(event.target.value)}
+        aria-invalid={Boolean(validationError)}
+      />
+    )}
+
+    {validationError && (
+      <small className="field-error" role="alert">
+        {validationError}
+      </small>
+    )}
+  </label>
+);
+};
 
   const renderBlock = (block) => {
     const data = block.data || {};
@@ -1238,6 +1481,15 @@ img { max-width:100% !important; height:auto; }
   }
 
   const templateTheme = design?.theme || {};
+
+  const { score, sections } = calculatePortfolioCompletion(blocks);
+
+  const scoreColor =
+    score < 40
+      ? "#ef4444"
+      : score < 80
+      ? "#d97706"
+      : "#16a34a";
 
   return (
     <div className={previewMode ? "editor-fullscreen-preview" : "pagecraft-editor"}>
@@ -2398,6 +2650,52 @@ img { max-width:100% !important; height:auto; }
 
       <div className="editor-workspace">
         <aside className="editor-sidebar no-print">
+        <div className="portfolio-completion no-print">
+          <div className="completion-header">
+            <h3>Portfolio Strength</h3>
+
+            <strong style={{ color: scoreColor }}>
+              {score}%
+            </strong>
+          </div>
+
+          <div
+            className="completion-track"
+            role="progressbar"
+            aria-label="Portfolio completeness"
+            aria-valuenow={score}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="completion-fill"
+              style={{
+                width: `${score}%`,
+                backgroundColor: scoreColor
+              }}
+            />
+          </div>
+
+          <p className="completion-message">
+            {score === 100
+              ? "All recommended sections are complete!"
+              : "Complete the remaining sections to strengthen your portfolio."}
+          </p>
+
+          <div className="completion-checklist">
+            {sections.map((section) => (
+              <div
+                key={section.name}
+                className={`completion-item ${
+                  section.completed ? "completed" : ""
+                }`}
+              >
+                <span>{section.completed ? "✓" : "○"}</span>
+                {section.name}
+              </div>
+            ))}
+          </div>
+        </div>
           <div className="sidebar-heading">
             <p>BLOCK LIBRARY</p>
             <span>Add sections to your portfolio</span>
