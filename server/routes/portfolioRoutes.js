@@ -3,6 +3,7 @@ const express = require("express");
 const {
   createPortfolio,
   getMyPortfolios,
+  duplicatePortfolio,
   deletePortfolio,
   updatePortfolio,
   publishPortfolio,
@@ -18,6 +19,8 @@ router.post("/", protect, createPortfolio);
 router.get("/", protect, getMyPortfolios);
 
 router.get("/public/:slug", getPublicPortfolio);
+
+router.post("/:id/duplicate", protect, duplicatePortfolio);
 
 router.put("/:id", protect, updatePortfolio);
 

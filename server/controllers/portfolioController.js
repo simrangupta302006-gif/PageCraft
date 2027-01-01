@@ -48,6 +48,48 @@ const getMyPortfolios = async (req, res) => {
   }
 };
 
+const duplicatePortfolio = async (req, res) => {
+  try {
+    const portfolio = await Portfolio.findOne({
+      _id: req.params.id,
+      userId: req.userId,
+    });
+
+    if (!portfolio) {
+      return res.status(404).json({
+        message: "Portfolio not found",
+      });
+    }
+
+    const title = `Copy of ${portfolio.title}`;
+    const slugBase = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    const duplicate = await Portfolio.create({
+      userId: req.userId,
+      title,
+      slug: `${slugBase}-${Date.now()}`,
+      theme: portfolio.theme,
+      content: portfolio.content,
+    });
+
+    return res.status(201).json(duplicate);
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid portfolio ID",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to duplicate portfolio",
+      error: error.message,
+    });
+  }
+};
+
 const deletePortfolio = async (req, res) => {
   try {
     const portfolio = await Portfolio.findOneAndDelete({
@@ -178,6 +220,7 @@ const getPublicPortfolio = async (req, res) => {
 module.exports = {
   createPortfolio,
   getMyPortfolios,
+  duplicatePortfolio,
   deletePortfolio,
   updatePortfolio,
   publishPortfolio,

@@ -1,7 +1,68 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Hand, Sparkles } from "lucide-react";
+import {
+  Copy,
+  CopyPlus,
+  ExternalLink,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+import { getTemplate } from "./templateData";
+
+const TEMPLATE_NAMES = {
+  teacher: "Teacher & Educator",
+  student: "Student Portfolio",
+  fresher: "Fresher & Graduate",
+  "working-professional": "Working Professional",
+  entrepreneur: "Entrepreneur & Founder",
+  "content-creator": "Content Creator",
+  developer: "Software Developer",
+  uiux: "UI/UX Designer",
+  "graphic-designer": "Graphic Designer",
+  photographer: "Photographer",
+  marketing: "Marketing Professional",
+  architect: "Architect",
+  writer: "Writer & Author",
+};
+
+const formatUpdatedDate = (portfolio) => {
+  const updatedAt = portfolio.updatedAt || portfolio.createdAt;
+
+  if (!updatedAt) return "Not updated yet";
+
+  const date = new Date(updatedAt);
+
+  if (Number.isNaN(date.getTime())) return "Not updated yet";
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+const getPortfolioDetails = (portfolio) => {
+  const blocks = Array.isArray(portfolio.content?.blocks)
+    ? portfolio.content.blocks.filter(
+        (block) =>
+          block?.type &&
+          !(block.type === "experience" && block.data?.hidden)
+      )
+    : [];
+  const hero = blocks.find((block) => block.type === "hero")?.data || {};
+  const templateId = portfolio.content?.profile?.profession;
+  const templateName =
+    TEMPLATE_NAMES[templateId] ||
+    getTemplate(portfolio.theme || "developer").name;
+
+  return {
+    blocks,
+    hero,
+    templateName,
+    theme: getTemplate(portfolio.theme || "developer"),
+  };
+};
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -11,6 +72,9 @@ function Dashboard() {
   const [portfolioTitle, setPortfolioTitle] = useState("");
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const [duplicatingId, setDuplicatingId] = useState("");
+  const [copiedId, setCopiedId] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -165,6 +229,69 @@ function Dashboard() {
     }
   };
 
+  const handleDuplicatePortfolio = async (portfolio) => {
+    setDuplicatingId(portfolio._id);
+    setError("");
+    setStatusMessage("");
+
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      const response = await fetch(
+        `http://localhost:5000/api/portfolios/${portfolio._id}/duplicate`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to duplicate portfolio.");
+      }
+
+      const duplicate = data.portfolio || data;
+
+      if (!duplicate?._id) {
+        throw new Error("The server response did not contain a valid portfolio ID.");
+      }
+
+      setPortfolios((current) => [duplicate, ...current]);
+      setStatusMessage(`"${duplicate.title}" was duplicated.`);
+    } catch (error) {
+      console.error("Duplicate portfolio error:", error);
+      setError(error.message || "Unable to connect to server.");
+    } finally {
+      setDuplicatingId("");
+    }
+  };
+
+  const handleCopyLink = async (portfolio) => {
+    if (!portfolio.slug) {
+      setError("This published portfolio does not have a shareable link.");
+      return;
+    }
+
+    const url = `${window.location.origin}/portfolio/${portfolio.slug}`;
+    setError("");
+
+    try {
+      await navigator.clipboard.writeText(url);
+      setError("");
+      setCopiedId(portfolio._id);
+    } catch (error) {
+      console.error("Copy portfolio link error:", error);
+      setError("Unable to copy the portfolio link. Please copy it from the address bar.");
+    }
+  };
+
   if (loading) {
     return <div className="dashboard-page">Loading...</div>;
   }
@@ -191,18 +318,18 @@ function Dashboard() {
         <section className="dashboard-header">
           <div>
             <p className="dashboard-label">DASHBOARD</p>
-            <h1>Welcome to PageCraft <Hand size={20} aria-hidden="true" /></h1>
+            <h1>Welcome to PageCraft</h1>
             <p>
               Create, manage and customize your professional portfolios.
             </p>
           </div>
 
           <button
-             className="create-portfolio-btn"
-             onClick={() => navigate("/templates")}
+            className="create-portfolio-btn"
+            onClick={() => navigate("/templates")}
           >
-          + Create New Portfolio
-        </button>
+            + Create New Portfolio
+          </button>
         </section>
 
         {error && (
@@ -210,9 +337,20 @@ function Dashboard() {
             {error}
           </p>
         )}
+        {statusMessage && (
+          <p role="status" className="dashboard-status">
+            {statusMessage}
+          </p>
+        )}
 
         <section className="portfolio-section">
-          <h2>Your Portfolios</h2>
+          <div className="portfolio-section-heading">
+            <h2>Your Portfolios</h2>
+            <span>
+              {portfolios.length}{" "}
+              {portfolios.length === 1 ? "portfolio" : "portfolios"}
+            </span>
+          </div>
 
           {portfolios.length === 0 ? (
             <div className="empty-state">
@@ -221,40 +359,168 @@ function Dashboard() {
             </div>
           ) : (
             <div className="portfolio-grid">
-              {portfolios.map((portfolio) => (
-                <div className="portfolio-card" key={portfolio._id}>
-                  <div className="portfolio-card-preview">
-                    <span>PageCraft</span>
-                  </div>
+              {portfolios.map((portfolio) => {
+                const { blocks, hero, templateName, theme } =
+                  getPortfolioDetails(portfolio);
+                const heroName =
+                  hero.name ||
+                  portfolio.content?.profile?.displayName ||
+                  portfolio.title;
+                const profileImage =
+                  hero.profileImage ||
+                  portfolio.content?.profile?.profileImage;
 
-                  <div className="portfolio-card-content">
-                    <div>
-                      <h3>{portfolio.title || "Untitled Portfolio"}</h3>
-                      <p>{portfolio.published ? "Published" : "Draft"}</p>
+                return (
+                  <article className="portfolio-card" key={portfolio._id}>
+                    <div
+                      className="portfolio-card-preview"
+                      style={{
+                        "--preview-text": theme.theme.text,
+                        "--preview-primary": theme.theme.primary,
+                      }}
+                      role="img"
+                      aria-label={`Preview of ${portfolio.title || "Untitled Portfolio"}`}
+                    >
+                      <div className="portfolio-preview-topbar">
+                        <span className="portfolio-preview-brand">
+                          Page<span>Craft</span>
+                        </span>
+                        <span className="portfolio-preview-owner">
+                          {heroName || "Your Name"}
+                        </span>
+                      </div>
+                      <div className="portfolio-preview-hero">
+                        {profileImage ? (
+                          <img
+                            className="portfolio-preview-photo"
+                            src={profileImage}
+                            alt=""
+                          />
+                        ) : (
+                          <span className="portfolio-preview-photo is-empty">
+                            <UserRound size={26} aria-hidden="true" />
+                          </span>
+                        )}
+                        <div className="portfolio-preview-hero-content">
+                          <span className="portfolio-preview-label">
+                            HELLO, I'M
+                          </span>
+                          <strong>{heroName || "Your Name"}</strong>
+                          <span className="portfolio-preview-role">
+                            {hero.role || templateName}
+                          </span>
+                          <p>
+                            {hero.introduction ||
+                              hero.description ||
+                              portfolio.title}
+                          </p>
+                          <span className="portfolio-preview-button">
+                            {hero.buttonText || "Contact Me"}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="portfolio-card-actions" style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="edit-portfolio-btn"
-                        onClick={() => navigate(`/editor/${portfolio._id}`)}
-                      >
-                        Edit Portfolio
-                      </button>
-                      <button
-                        type="button"
-                        className="delete-portfolio-btn"
-                        style={{ border: "1px solid #dc2626", color: "#b91c1c", background: "#fff", borderRadius: "8px", padding: "10px 14px", cursor: deletingId === portfolio._id ? "wait" : "pointer" }}
-                        onClick={() => handleDeletePortfolio(portfolio)}
-                        disabled={deletingId === portfolio._id}
-                        aria-label={`Delete ${portfolio.title || "portfolio"}`}
-                      >
-                        {deletingId === portfolio._id ? "Deleting..." : "Delete"}
-                      </button>
+                    <div className="portfolio-card-content">
+                      <div className="portfolio-card-heading">
+                        <div className="portfolio-card-title-row">
+                          <h3>{portfolio.title || "Untitled Portfolio"}</h3>
+                          <span
+                            className={`portfolio-status ${portfolio.published ? "is-published" : ""}`}
+                          >
+                            {portfolio.published ? "Published" : "Draft"}
+                          </span>
+                        </div>
+                        <div className="portfolio-card-meta">
+                          <div className="portfolio-card-meta-item">
+                            <span>Theme</span>
+                            <strong>{theme.name}</strong>
+                          </div>
+                          <div className="portfolio-card-meta-item">
+                            <span>Template</span>
+                            <strong>{templateName}</strong>
+                          </div>
+                          <div className="portfolio-card-meta-item">
+                            <span>Sections</span>
+                            <strong>
+                              {blocks.length}{" "}
+                              {blocks.length === 1 ? "section" : "sections"}
+                            </strong>
+                          </div>
+                          <div className="portfolio-card-meta-item">
+                            <span>Last Updated</span>
+                            <strong>{formatUpdatedDate(portfolio)}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="portfolio-card-actions">
+                        <button
+                          type="button"
+                          className="portfolio-action-btn is-primary"
+                          onClick={() => navigate(`/editor/${portfolio._id}`)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="portfolio-action-btn"
+                          onClick={() => handleDuplicatePortfolio(portfolio)}
+                          disabled={duplicatingId === portfolio._id}
+                        >
+                          <CopyPlus size={15} aria-hidden="true" />
+                          {duplicatingId === portfolio._id
+                            ? "Duplicating..."
+                            : "Duplicate"}
+                        </button>
+                        <button
+                          type="button"
+                          className="portfolio-action-btn is-danger"
+                          onClick={() => handleDeletePortfolio(portfolio)}
+                          disabled={deletingId === portfolio._id}
+                          aria-label={`Delete ${portfolio.title || "portfolio"}`}
+                        >
+                          {deletingId === portfolio._id
+                            ? "Deleting..."
+                            : "Delete"}
+                        </button>
+                        {portfolio.published && (
+                          <>
+                            <a
+                              className="portfolio-action-btn"
+                              href={
+                                portfolio.slug
+                                  ? `/portfolio/${portfolio.slug}`
+                                  : undefined
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-disabled={!portfolio.slug}
+                              onClick={(event) => {
+                                if (!portfolio.slug) event.preventDefault();
+                              }}
+                            >
+                              <ExternalLink size={15} aria-hidden="true" />
+                              View Portfolio
+                            </a>
+                            <button
+                              type="button"
+                              className="portfolio-action-btn"
+                              onClick={() => handleCopyLink(portfolio)}
+                              disabled={!portfolio.slug}
+                            >
+                              <Copy size={15} aria-hidden="true" />
+                              {copiedId === portfolio._id
+                                ? "Copied!"
+                                : "Copy Link"}
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
