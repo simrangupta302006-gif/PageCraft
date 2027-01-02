@@ -18,6 +18,10 @@ import {
   Wrench
 } from "lucide-react";
 import { getTemplate } from "./templateData";
+import {
+  isCurrentlyWorking,
+  toMonthInputValue
+} from "./experienceUtils";
 import { PortfolioView } from "./PublicPortfolio";
 import "./pagecraftThemes.css";
 import "./Editor.css";
@@ -88,6 +92,8 @@ const createBlock = (type) => {
       company: "",
       startDate: "",
       endDate: "",
+      currentlyWorking: false,
+      experienceProof: null,
       description: "",
       hidden: false
     },
@@ -161,6 +167,21 @@ async function imageToDataUrl(file) {
   } finally {
     URL.revokeObjectURL(source);
   }
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("Unable to read this file."));
+        return;
+      }
+      resolve(reader.result);
+    };
+    reader.onerror = () => reject(new Error("Unable to read this file."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function safeUrl(value) {
@@ -615,6 +636,46 @@ export default function Editor() {
       setNotice("Image added. Save your portfolio to keep the change.");
     } catch (err) {
       setError(err.message || "Could not process the image.");
+    }
+  };
+
+  const handleExperienceProofUpload = async (event, blockId) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    setError("");
+    setNotice("");
+
+    const allowedTypes = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Choose a PDF, JPG, PNG, or WEBP proof file.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Choose an experience proof file smaller than 5 MB.");
+      return;
+    }
+
+    try {
+      const data = await fileToDataUrl(file);
+      updateBlock(blockId, "experienceProof", {
+        name: file.name,
+        type: file.type,
+        data,
+        showPublicly: false
+      });
+      setNotice("Experience proof added. It stays private unless you share it.");
+    } catch (err) {
+      setError(err.message || "Could not read the experience proof.");
     }
   };
 
@@ -1101,6 +1162,8 @@ return (
     const data = block.data || {};
     const update = (field, value) =>
       updateBlock(block.id, field, value);
+    const currentlyWorking =
+      block.type === "experience" && isCurrentlyWorking(data);
 
     return (
       <section
@@ -1377,13 +1440,45 @@ return (
                 {renderField("Company / organization", data.company, update)}
 
                 <div className="editor-two-columns">
-                  {renderField("Start date", data.startDate, update, {
-                    placeholder: "Jan 2024"
-                  })}
-                  {renderField("End date", data.endDate, update, {
-                    placeholder: "Present"
-                  })}
+                  <label className="editor-field">
+                    <span>Start date</span>
+                    <input
+                      type="month"
+                      value={toMonthInputValue(data.startDate)}
+                      onChange={(event) =>
+                        update("startDate", event.target.value)
+                      }
+                    />
+                  </label>
+                  <label className="editor-field">
+                    <span>End date</span>
+                    <input
+                      type={currentlyWorking ? "text" : "month"}
+                      value={
+                        currentlyWorking
+                          ? "Present"
+                          : toMonthInputValue(data.endDate)
+                      }
+                      disabled={currentlyWorking}
+                      onChange={(event) =>
+                        update("endDate", event.target.value)
+                      }
+                    />
+                  </label>
                 </div>
+
+                <label className="experience-current-toggle no-print">
+                  <input
+                    type="checkbox"
+                    checked={currentlyWorking}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      update("currentlyWorking", checked);
+                      update("endDate", checked ? "Present" : "");
+                    }}
+                  />
+                  <span>I currently work here</span>
+                </label>
 
                 {renderField(
                   "Responsibilities and achievements",
@@ -1391,6 +1486,52 @@ return (
                   update,
                   { multiline: true, rows: 5 }
                 )}
+
+                <div className="experience-proof-editor no-print">
+                  <label className="experience-proof-upload">
+                    <span>Upload proof (PDF/Image) — Optional</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                      onChange={(event) =>
+                        handleExperienceProofUpload(event, block.id)
+                      }
+                    />
+                  </label>
+
+                  {data.experienceProof?.data && (
+                    <div className="experience-proof-file">
+                      <span title={data.experienceProof.name}>
+                        {data.experienceProof.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => update("experienceProof", null)}
+                      >
+                        Remove proof
+                      </button>
+                    </div>
+                  )}
+
+                  <label className="experience-proof-public-toggle">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(data.experienceProof?.showPublicly)}
+                      disabled={!data.experienceProof?.data}
+                      onChange={(event) =>
+                        update("experienceProof", {
+                          ...data.experienceProof,
+                          showPublicly: event.target.checked
+                        })
+                      }
+                    />
+                    <span>Show publicly on portfolio</span>
+                  </label>
+                  <p className="experience-proof-privacy-note">
+                    Only share a document after removing sensitive details such
+                    as salary or your personal address.
+                  </p>
+                </div>
               </>
             )}
           </div>

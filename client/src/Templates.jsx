@@ -130,7 +130,7 @@ const templates = [
     projectTitle: "Featured Software Projects",
     projectDescription: "Include project objectives, your technical contribution, technologies used, GitHub repositories and live demos.",
     experience: "Add internships, developer roles, open-source contributions and relevant technical experience.",
-    footer: "Design. Develop. Improve."
+    footer: ""
   },
   {
     id: "uiux",

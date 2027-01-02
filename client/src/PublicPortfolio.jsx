@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getTemplate } from "./templateData";
+import {
+  formatExperienceDate,
+  getExperienceProofUrl
+} from "./experienceUtils";
 import "./pagecraftThemes.css";
 import "./PublicPortfolio.css";
 
@@ -84,7 +88,47 @@ export function PortfolioView({ portfolio }) {
             <div className="public-project-links"><ExternalLink href={p.url}>View project</ExternalLink><ExternalLink href={p.repository}>GitHub repository</ExternalLink></div>
           </div></article>)}</div></div></section>;
     }
-    if (block.type === "experience") return <section className={cls} key={key}><div className="section-content"><p className="block-label">EXPERIENCE</p><h2 className="section-title">{data.title || "Experience"}</h2>{data.role && <h3>{data.role}</h3>}{data.company && <h4>{data.company}</h4>}{(data.startDate || data.endDate) && <p>{[data.startDate, data.endDate].filter(Boolean).join(" – ")}</p>}{data.description && <p className="section-description">{data.description}</p>}</div></section>;
+    if (block.type === "experience") {
+      const proofUrl = data.experienceProof?.showPublicly
+        ? getExperienceProofUrl(data.experienceProof)
+        : "";
+      const proofName =
+        {
+          "application/pdf": "experience-proof.pdf",
+          "image/jpeg": "experience-proof.jpg",
+          "image/png": "experience-proof.png",
+          "image/webp": "experience-proof.webp"
+        }[data.experienceProof?.type] || "experience-proof";
+
+      return (
+        <section className={cls} key={key}>
+          <div className="section-content">
+            <p className="block-label">EXPERIENCE</p>
+            <h2 className="section-title">{data.title || "Experience"}</h2>
+            {data.role && <h3>{data.role}</h3>}
+            {data.company && <h4>{data.company}</h4>}
+            {(data.startDate || data.endDate) && (
+              <p>
+                {[data.startDate, data.endDate]
+                  .filter(Boolean)
+                  .map(formatExperienceDate)
+                  .join(" – ")}
+              </p>
+            )}
+            {data.description && (
+              <p className="section-description">{data.description}</p>
+            )}
+            {proofUrl && (
+              <p className="experience-proof-public-link">
+                <a href={proofUrl} download={proofName}>
+                  View experience proof
+                </a>
+              </p>
+            )}
+          </div>
+        </section>
+      );
+    }
     if (block.type === "contact") {
       const links = { ...profileLinks, ...data };
       return <section className={cls} id="contact" key={key}><div className="section-content"><p className="block-label">GET IN TOUCH</p><h2 className="section-title">{data.title || "Let's Connect"}</h2><div className="contact-public-links">

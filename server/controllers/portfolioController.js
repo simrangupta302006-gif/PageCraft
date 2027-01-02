@@ -1,6 +1,78 @@
 
 const Portfolio = require("../models/Portfolio");
 
+const PUBLIC_PROOF_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_PUBLIC_PROOF_BYTES = 5 * 1024 * 1024;
+
+const isValidPublicProof = (proof) => {
+  if (
+    !proof ||
+    !PUBLIC_PROOF_TYPES.has(proof.type) ||
+    typeof proof.data !== "string"
+  ) {
+    return false;
+  }
+
+  const prefix = `data:${proof.type};base64,`;
+  if (!proof.data.startsWith(prefix)) return false;
+
+  const base64 = proof.data.slice(prefix.length);
+  if (
+    !base64 ||
+    base64.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+      base64
+    )
+  ) {
+    return false;
+  }
+
+  return Buffer.byteLength(base64, "base64") <= MAX_PUBLIC_PROOF_BYTES;
+};
+
+const sanitizePublicContent = (content) => {
+  if (!content || !Array.isArray(content.blocks)) return content;
+
+  return {
+    ...content,
+    blocks: content.blocks.map((block) => {
+      if (block?.type !== "experience" || !block.data?.experienceProof) {
+        return block;
+      }
+
+      const data = { ...block.data };
+      const proof = data.experienceProof;
+      if (
+        data.hidden ||
+        proof.showPublicly !== true ||
+        !isValidPublicProof(proof)
+      ) {
+        delete data.experienceProof;
+      } else {
+        const extension =
+          proof.type === "application/pdf"
+            ? "pdf"
+            : proof.type === "image/jpeg"
+              ? "jpg"
+              : proof.type.slice("image/".length);
+        data.experienceProof = {
+          type: proof.type,
+          data: proof.data,
+          name: `experience-proof.${extension}`,
+          showPublicly: true,
+        };
+      }
+
+      return { ...block, data };
+    }),
+  };
+};
+
 const createPortfolio = async (req, res) => {
   try {
     const { title, theme } = req.body;
@@ -208,7 +280,10 @@ const getPublicPortfolio = async (req, res) => {
       });
     }
 
-    return res.json(portfolio);
+    const publicPortfolio = portfolio.toObject();
+    publicPortfolio.content = sanitizePublicContent(publicPortfolio.content);
+
+    return res.json(publicPortfolio);
   } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch public portfolio",
@@ -225,4 +300,5 @@ module.exports = {
   updatePortfolio,
   publishPortfolio,
   getPublicPortfolio,
+  sanitizePublicContent,
 };
