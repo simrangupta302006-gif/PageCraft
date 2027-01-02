@@ -476,14 +476,6 @@ export default function Templates() {
   return (
     <main className="templates-page">
       <header className="templates-header">
-        <button
-          type="button"
-          className="templates-back-button"
-          onClick={() => navigate("/dashboard")}
-        >
-          ← Dashboard
-        </button>
-
         <div className="templates-heading">
           <span className="templates-eyebrow">PAGECRAFT STUDIO</span>
           <h1>Find your perfect portfolio template</h1>

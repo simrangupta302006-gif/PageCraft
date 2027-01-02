@@ -298,22 +298,6 @@ function Dashboard() {
 
   return (
     <div className="dashboard-page">
-      <nav className="dashboard-navbar">
-        <div className="dashboard-logo">
-          Page<span>Craft</span>
-        </div>
-
-        <button
-          className="logout-btn"
-          onClick={() => {
-            localStorage.removeItem("token");
-            navigate("/login");
-          }}
-        >
-          Logout
-        </button>
-      </nav>
-
       <main className="dashboard-content">
         <section className="dashboard-header">
           <div>

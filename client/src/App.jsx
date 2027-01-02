@@ -9,6 +9,7 @@ import Editor from "./Editor";
 import PublicPortfolio from "./PublicPortfolio";
 import Templates from "./Templates";
 import ProtectedRoute from "./ProtectedRoute";
+import WorkspaceLayout from "./WorkspaceLayout";
 
 function App() {
   return (
@@ -18,8 +19,14 @@ function App() {
       <Route path="/login" element={<Login />} />
 
      
+      <Route element={<WorkspaceLayout />}>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+        <Route path="/templates" element={<Templates />} />
+      </Route>
+
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/editor/:id" element={<Editor />} />
       </Route>
 
@@ -27,8 +34,6 @@ function App() {
         path="/portfolio/:slug"
         element={<PublicPortfolio />}
       />
-
-      <Route path="/templates" element={<Templates />} />
     </Routes>
   );
 }

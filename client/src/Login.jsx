@@ -69,7 +69,7 @@ setLoading(true);
 
       if (data.token) {
         localStorage.setItem("token", data.token);
-        navigate("/dashboard");
+        navigate("/templates");
       } else if (isRegister) {
         setIsRegister(false);
         setPassword("");
