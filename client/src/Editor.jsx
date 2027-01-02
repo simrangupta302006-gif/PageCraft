@@ -1879,6 +1879,7 @@ return (
         .editor-sidebar,
         .editor-settings,
         .editor-canvas {
+          display: block;
           min-width: 0;
           min-height: 0;
           height: 100%;
@@ -1938,6 +1939,12 @@ return (
           opacity: 1;
         }
 
+        @media (hover: none) {
+          .editor-panel-collapse {
+            opacity: .75;
+          }
+        }
+
         .editor-panel-reopen {
           position: fixed;
           z-index: 30;
@@ -1976,7 +1983,11 @@ return (
 
         .editor-sidebar.is-collapsed,
         .editor-settings.is-collapsed {
+          width: 0;
+          padding: 0;
+          border-width: 0;
           border-color: transparent;
+          overflow: hidden;
           opacity: 0;
           pointer-events: none;
         }

@@ -820,6 +820,11 @@
 }
 
 @media (max-width: 520px) {
+  .modal-overlay {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
   .create-modal {
     padding: 28px 22px;
     border-radius: 18px;
