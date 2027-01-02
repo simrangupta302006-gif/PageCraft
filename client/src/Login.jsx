@@ -13,8 +13,34 @@ function Login() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
-    setLoading(true);
+setError("");
+
+if (isRegister) {
+  const emailRegex =
+    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+
+  if (name.trim().length < 2) {
+    setError("Name must contain at least 2 characters.");
+    return;
+  }
+
+  if (!emailRegex.test(email.trim())) {
+    setError("Please enter a valid email address.");
+    return;
+  }
+
+  if (password.length < 8) {
+    setError("Password must contain at least 8 characters.");
+    return;
+  }
+
+  if (new TextEncoder().encode(password).length > 72) {
+    setError("Password is too long.");
+    return;
+  }
+}
+
+setLoading(true);
 
     try {
       const endpoint = isRegister ? "register" : "login";
@@ -117,7 +143,7 @@ function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete={isRegister ? "new-password" : "current-password"}
-              minLength={isRegister ? 6 : undefined}
+              minLength={isRegister ? 8 : undefined}
               required
             />
           </div>

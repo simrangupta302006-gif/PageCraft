@@ -4,14 +4,51 @@ const User = require("../models/User");
 
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
-    // Check required fields
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        message: "Please provide name, email and password",
-      });
-    }
+// Required field validation
+if (
+  typeof name !== "string" ||
+  typeof email !== "string" ||
+  typeof password !== "string" ||
+  !name.trim() ||
+  !email.trim() ||
+  !password.trim()
+) {
+  return res.status(400).json({
+    message: "Please provide name, email and password",
+  });
+}
+
+// Name validation
+if (name.trim().length < 2) {
+  return res.status(400).json({
+    message: "Name must contain at least 2 characters",
+  });
+}
+
+// Email validation
+const emailRegex =
+  /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+
+if (!emailRegex.test(email.trim())) {
+  return res.status(400).json({
+    message: "Please enter a valid email address",
+  });
+}
+
+// Password validation
+if (password.length < 8) {
+  return res.status(400).json({
+    message: "Password must contain at least 8 characters",
+  });
+}
+
+if (Buffer.byteLength(password, "utf8") > 72) {
+  return res.status(400).json({
+    message: "Password is too long",
+  });
+}
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
