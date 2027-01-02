@@ -12,6 +12,10 @@ import {
   Globe2,
   GripVertical,
   Mail,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Save,
   Sparkles,
   UserRound,
@@ -40,9 +44,9 @@ const themeOptions = [
 ];
 
 const SETTINGS_TABS = [
-  { id: "details", label: "Portfolio Details" },
-  { id: "profile", label: "Profile Information" },
-  { id: "actions", label: "Quick Actions" }
+  { id: "details", label: "Details" },
+  { id: "profile", label: "Profile" },
+  { id: "actions", label: "Actions" }
 ];
 
 const createId = () =>
@@ -320,6 +324,8 @@ export default function Editor() {
   const [publishing, setPublishing] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] = useState("details");
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+  const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [photoTarget, setPhotoTarget] = useState(null);
@@ -1636,7 +1642,11 @@ return (
     <div className={previewMode ? "editor-fullscreen-preview" : "pagecraft-editor"}>
       <style>{`
         .pagecraft-editor {
-          min-height: 100vh;
+          display: flex;
+          height: 100vh;
+          min-height: 0;
+          flex-direction: column;
+          overflow: hidden;
           color: #20283a;
           background: #f5f6fa;
           font-family: Inter, "Segoe UI", sans-serif;
@@ -1675,6 +1685,7 @@ return (
           top: 0;
           z-index: 20;
           display: flex;
+          flex: 0 0 auto;
           flex-wrap: wrap;
           align-items: center;
           justify-content: space-between;
@@ -1687,7 +1698,7 @@ return (
         .editor-header-left {
           display: flex;
           min-width: 0;
-          flex: 1 1 220px;
+          flex: 1 1 280px;
           align-items: center;
           gap: 11px;
         }
@@ -1713,9 +1724,49 @@ return (
         }
 
         .editor-back-button:focus-visible,
-        .editor-actions button:focus-visible {
+        .editor-actions button:focus-visible,
+        .editor-panel-collapse:focus-visible,
+        .editor-panel-reopen:focus-visible {
           outline: 3px solid rgba(99, 91, 255, .25);
           outline-offset: 2px;
+        }
+
+        .editor-save-status {
+          display: inline-flex;
+          max-width: 190px;
+          min-height: 30px;
+          flex: 0 1 auto;
+          align-items: center;
+          gap: 7px;
+          overflow: hidden;
+          padding: 0 10px;
+          border: 1px solid #dcefe4;
+          border-radius: 999px;
+          background: #f2fbf5;
+          color: #18794e;
+          font-size: 11px;
+          font-weight: 700;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .editor-save-status::before {
+          width: 7px;
+          height: 7px;
+          flex: 0 0 7px;
+          border-radius: 50%;
+          background: #22a06b;
+          content: "";
+        }
+
+        .editor-save-status.is-saving {
+          border-color: #e5e7ef;
+          background: #f8f9fc;
+          color: #667085;
+        }
+
+        .editor-save-status.is-saving::before {
+          background: #98a2b3;
         }
 
         .editor-title {
@@ -1804,29 +1855,130 @@ return (
 
         .editor-workspace {
           display: grid;
-          grid-template-columns: 220px minmax(0, 1fr) 240px;
-          gap: 16px;
-          align-items: start;
-          padding: 18px;
+          --left-sidebar-width: 270px;
+          --right-sidebar-width: 320px;
+          position: relative;
+          min-height: 0;
+          flex: 1 1 auto;
+          grid-template-columns: var(--left-sidebar-width) minmax(0, 1fr) var(--right-sidebar-width);
+          gap: 12px;
+          align-items: stretch;
+          overflow: hidden;
+          padding: 12px;
+          transition: grid-template-columns 300ms ease;
+        }
+
+        .editor-workspace.left-sidebar-collapsed {
+          --left-sidebar-width: 0px;
+        }
+
+        .editor-workspace.right-sidebar-collapsed {
+          --right-sidebar-width: 0px;
         }
 
         .editor-sidebar,
         .editor-settings,
         .editor-canvas {
           min-width: 0;
+          min-height: 0;
+          height: 100%;
           border: 1px solid #e6e8f0;
           border-radius: 14px;
+          overflow-x: hidden;
+          overflow-y: auto;
+          overscroll-behavior: contain;
           background: #fff;
         }
 
         .editor-sidebar,
         .editor-settings {
-          position: sticky;
-          top: 91px;
-          max-height: calc(100vh - 110px);
-          overflow-y: auto;
           scrollbar-width: none;
           -ms-overflow-style: none;
+          transition: opacity 180ms ease, border-color 180ms ease;
+        }
+
+        .editor-panel-toolbar {
+          display: flex;
+          min-height: 34px;
+          align-items: flex-start;
+          justify-content: flex-end;
+          padding: 6px 8px 0;
+        }
+
+        .editor-panel-toolbar.right {
+          justify-content: flex-start;
+        }
+
+        .editor-panel-collapse {
+          display: grid;
+          width: 30px;
+          height: 30px;
+          place-items: center;
+          border: 1px solid #e4e7ef;
+          border-radius: 8px;
+          background: #fff;
+          color: #667085;
+          cursor: pointer;
+          opacity: 0;
+          transition: opacity 150ms ease, color 150ms ease, background 150ms ease, border-color 150ms ease;
+        }
+
+        .editor-sidebar:hover .editor-panel-collapse,
+        .editor-sidebar:focus-within .editor-panel-collapse,
+        .editor-settings:hover .editor-panel-collapse,
+        .editor-settings:focus-within .editor-panel-collapse,
+        .editor-panel-collapse:focus-visible {
+          opacity: .85;
+        }
+
+        .editor-panel-collapse:hover {
+          border-color: #c8c0ff;
+          background: #f7f6ff;
+          color: #5146e8;
+          opacity: 1;
+        }
+
+        .editor-panel-reopen {
+          position: fixed;
+          z-index: 30;
+          top: 50%;
+          display: grid;
+          width: 30px;
+          height: 48px;
+          place-items: center;
+          transform: translateY(-50%);
+          border: 1px solid #e0e4ed;
+          background: #fff;
+          color: #667085;
+          box-shadow: 0 3px 12px rgb(31 41 55 / 12%);
+          cursor: pointer;
+          transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+        }
+
+        .editor-panel-reopen.left {
+          left: 0;
+          border-left: 0;
+          border-radius: 0 10px 10px 0;
+        }
+
+        .editor-panel-reopen.right {
+          right: 0;
+          border-right: 0;
+          border-radius: 10px 0 0 10px;
+        }
+
+        .editor-panel-reopen:hover,
+        .editor-panel-reopen:focus-visible {
+          background: #f7f6ff;
+          color: #5146e8;
+          box-shadow: 0 5px 15px rgb(31 41 55 / 16%);
+        }
+
+        .editor-sidebar.is-collapsed,
+        .editor-settings.is-collapsed {
+          border-color: transparent;
+          opacity: 0;
+          pointer-events: none;
         }
 
         .editor-sidebar::-webkit-scrollbar,
@@ -1893,18 +2045,19 @@ return (
         .settings-tab {
           display: flex;
           min-width: 0;
-          min-height: 56px;
+          min-height: 38px;
           align-items: center;
           justify-content: center;
-          padding: 8px 5px;
+          padding: 7px 5px;
           border: 1px solid transparent;
           border-radius: 9px;
           background: transparent;
           color: #70798b;
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 750;
           line-height: 1.35;
           text-align: center;
+          white-space: nowrap;
           cursor: pointer;
           transition: color 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
         }
@@ -1992,7 +2145,7 @@ return (
           font-size: 10px;
         }
 
-        .editor-canvas { overflow: hidden; }
+        .editor-canvas { overflow-x: hidden; }
 
         .canvas-header {
           display: flex;
@@ -2325,18 +2478,13 @@ return (
 
         .theme-option strong { font-size: 11px; }
 
-        .editor-status,
         .editor-error {
-          margin: 0 18px 18px;
-          padding: 12px 14px;
+          flex: 0 0 auto;
+          margin: 0 12px;
+          padding: 9px 12px;
           border-radius: 9px;
           font-size: 12px;
           overflow-wrap: anywhere;
-        }
-
-        .editor-status {
-          background: #eefbf3;
-          color: #18794e;
         }
 
         .editor-error {
@@ -2378,15 +2526,12 @@ return (
 
         .preview-mode .pagecraft-block { border-color: transparent; }
 
-        @media (max-width: 1100px) {
+        @media (min-width: 851px) and (max-width: 1100px) {
           .editor-workspace {
-            grid-template-columns: 190px minmax(0, 1fr);
-          }
-
-          .editor-settings {
-            position: static;
-            grid-column: 1 / -1;
-            max-height: none;
+            --left-sidebar-width: 230px;
+            --right-sidebar-width: 280px;
+            gap: 10px;
+            padding: 10px;
           }
 
           .theme-options {
@@ -2394,15 +2539,14 @@ return (
           }
         }
 
-        @media (max-width: 1050px) {
-          .pagecraft-editor .editor-settings {
-            display: block;
+        @media (max-width: 850px) {
+          .pagecraft-editor {
+            height: auto;
+            min-height: 100vh;
+            overflow: visible;
           }
-        }
 
-        @media (max-width: 700px) {
           .editor-navbar {
-            position: static;
             align-items: center;
             padding: 12px;
           }
@@ -2430,9 +2574,17 @@ return (
             font-size: 11px;
           }
 
+          .editor-save-status {
+            grid-column: 1 / -1;
+            justify-self: end;
+          }
+
           .editor-workspace {
             display: flex;
+            min-height: calc(100vh - 70px);
+            flex: 0 0 auto;
             flex-direction: column;
+            overflow: visible;
             padding: 10px;
           }
 
@@ -2441,8 +2593,17 @@ return (
           .editor-canvas {
             position: static;
             width: 100%;
+            height: auto;
+            min-height: 0;
+            flex: 0 0 auto;
             max-height: none;
+            overflow: visible;
             box-sizing: border-box;
+          }
+
+          .editor-workspace.left-sidebar-collapsed .editor-sidebar,
+          .editor-workspace.right-sidebar-collapsed .editor-settings {
+            display: none;
           }
 
           .block-library {
@@ -2534,18 +2695,6 @@ return (
         .pagecraft-editor .social-link-fields,
         .pagecraft-editor .project-editor-card {
           min-width: 0;
-        }
-
-        @media (max-width: 1200px) {
-          .pagecraft-editor .editor-workspace {
-            grid-template-columns: 180px minmax(0, 1fr);
-          }
-
-          .pagecraft-editor .editor-settings {
-            grid-column: 1 / -1;
-            position: static;
-            max-height: none;
-          }
         }
 
         @media (max-width: 850px) {
@@ -2725,6 +2874,21 @@ return (
         </div>
 
         <div className="editor-actions">
+          {(saving || notice) && (
+            <span
+              className={`editor-save-status ${saving ? "is-saving" : ""}`}
+              role="status"
+              aria-live="polite"
+              title={notice}
+            >
+              {saving
+                ? "Saving"
+                : /saved/i.test(notice)
+                  ? "Saved"
+                  : notice}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={() => setPreviewMode((value) => !value)}
@@ -2787,10 +2951,26 @@ return (
       />
 
       {error && <div className="editor-error no-print">{error}</div>}
-      {notice && <div className="editor-status no-print">{notice}</div>}
 
-      <div className="editor-workspace">
-        <aside className="editor-sidebar no-print">
+      <div
+        className={`editor-workspace${leftSidebarOpen ? "" : " left-sidebar-collapsed"}${rightSidebarOpen ? "" : " right-sidebar-collapsed"}`}
+      >
+        <aside
+          className={`editor-sidebar no-print${leftSidebarOpen ? "" : " is-collapsed"}`}
+          aria-hidden={!leftSidebarOpen}
+          inert={!leftSidebarOpen}
+        >
+        <div className="editor-panel-toolbar">
+          <button
+            type="button"
+            className="editor-panel-collapse"
+            onClick={() => setLeftSidebarOpen(false)}
+            aria-label="Collapse left sidebar"
+            title="Collapse left sidebar"
+          >
+            <PanelLeftClose size={17} aria-hidden="true" />
+          </button>
+        </div>
         <div className="portfolio-completion no-print">
           <div className="completion-header">
             <h3>Portfolio Strength</h3>
@@ -2871,6 +3051,17 @@ return (
             ))}
           </div>
         </aside>
+        {!leftSidebarOpen && (
+          <button
+            type="button"
+            className="editor-panel-reopen left no-print"
+            onClick={() => setLeftSidebarOpen(true)}
+            aria-label="Expand left sidebar"
+            title="Expand left sidebar"
+          >
+            <PanelLeftOpen size={17} aria-hidden="true" />
+          </button>
+        )}
 
         <main className="editor-canvas">
           <div className="canvas-header no-print">
@@ -2976,7 +3167,22 @@ onDrop={(event) => onBlockDrop(event, block.id)}
           </div>
         </main>
 
-        <aside className="editor-settings no-print">
+        <aside
+          className={`editor-settings no-print${rightSidebarOpen ? "" : " is-collapsed"}`}
+          aria-hidden={!rightSidebarOpen}
+          inert={!rightSidebarOpen}
+        >
+          <div className="editor-panel-toolbar right">
+            <button
+              type="button"
+              className="editor-panel-collapse"
+              onClick={() => setRightSidebarOpen(false)}
+              aria-label="Collapse right sidebar"
+              title="Collapse right sidebar"
+            >
+              <PanelRightClose size={17} aria-hidden="true" />
+            </button>
+          </div>
           <div className="settings-tabs" role="tablist" aria-label="Portfolio settings">
             {SETTINGS_TABS.map((tab) => (
               <button
@@ -3113,6 +3319,17 @@ onDrop={(event) => onBlockDrop(event, block.id)}
             </div>
           </div>
         </aside>
+        {!rightSidebarOpen && (
+          <button
+            type="button"
+            className="editor-panel-reopen right no-print"
+            onClick={() => setRightSidebarOpen(true)}
+            aria-label="Expand right sidebar"
+            title="Expand right sidebar"
+          >
+            <PanelRightOpen size={17} aria-hidden="true" />
+          </button>
+        )}
       </div>
         </>
       )}
